@@ -1,0 +1,16 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  ci:
+    uses: Nida-i/ci-workflows/.github/workflows/library-ci.yml@feature/1-library-workflows
+    permissions:
+      contents: read
+      packages: read
+    secrets:
+      sonar_token: ${{ secrets.SONAR_TOKEN }}
