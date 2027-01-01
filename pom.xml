@@ -5,13 +5,15 @@
 	<groupId>com.app</groupId>
 	<artifactId>library--referentiel</artifactId>
 	<!-- À augmenter dans chaque PR qui modifie le code livré : la fusion dans main publie cette version -->
-	<version>0.1.0</version>
+	<version>0.2.0</version>
 	<name>library--referentiel</name>
 	<description>Read-only poem collection shared by the services</description>
 
 	<properties>
 		<maven.compiler.release>21</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<!-- Version fournie par Spring Boot 4.1, qui l'impose dans les services -->
+		<jackson.version>3.1.5</jackson.version>
 		<junit.version>5.13.4</junit.version>
 		<sonar.organization>nida-i</sonar.organization>
 		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
@@ -19,6 +21,11 @@
 	</properties>
 
 	<dependencies>
+		<dependency>
+			<groupId>tools.jackson.core</groupId>
+			<artifactId>jackson-databind</artifactId>
+			<version>${jackson.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter</artifactId>

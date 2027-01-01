@@ -1,7 +1,9 @@
 package com.app.nidai.referentiel;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -13,21 +15,26 @@ import java.util.TreeMap;
  */
 public final class PoemCollection {
 
+    private final String version;
     private final List<Poem> poems;
     private final List<Chapter> chapters;
     private final List<Verse> learningOrder;
     private final NavigableMap<VerseReference, Verse> versesByReference = new TreeMap<>();
 
     /**
+     * @param version  version of the data, to check that every service uses the same one
      * @param poems    all poems, numbered from 1 without gap
      * @param chapters all chapters, numbered from 1 without gap, covering every verse
-     * @throws IllegalArgumentException if the collection is inconsistent
+     * @throws InvalidCollectionException if the collection is inconsistent
      */
-    public PoemCollection(List<Poem> poems, List<Chapter> chapters) {
+    public PoemCollection(String version, List<Poem> poems, List<Chapter> chapters) {
+        this.version = version;
         this.poems = List.copyOf(poems);
         this.chapters = List.copyOf(chapters);
-        checkPoems();
-        checkChapters();
+        List<String> problems = findProblems();
+        if (!problems.isEmpty()) {
+            throw new InvalidCollectionException(problems);
+        }
 
         List<Verse> verses = new ArrayList<>();
         for (Chapter chapter : this.chapters.reversed()) {
@@ -35,6 +42,10 @@ public final class PoemCollection {
         }
         this.learningOrder = List.copyOf(verses);
         learningOrder.forEach(verse -> versesByReference.put(verse.reference(), verse));
+    }
+
+    public String version() {
+        return version;
     }
 
     public List<Poem> poems() {
@@ -87,43 +98,50 @@ public final class PoemCollection {
         return find(reference).orElseThrow(() -> new IllegalArgumentException("Vers inconnu : " + reference));
     }
 
-    private void checkPoems() {
-        if (poems.isEmpty()) {
-            throw new IllegalArgumentException("Le recueil ne contient aucun poème");
+    private List<String> findProblems() {
+        List<String> problems = new ArrayList<>();
+        if (version == null || version.isBlank()) {
+            problems.add("La version du recueil est obligatoire");
         }
-        for (int i = 0; i < poems.size(); i++) {
-            if (poems.get(i).number() != i + 1) {
-                throw new IllegalArgumentException(
-                        "Poème " + (i + 1) + " attendu, poème " + poems.get(i).number() + " trouvé");
+        checkNumbers("Poème", poems.stream().map(Poem::number).toList(), problems);
+        checkNumbers("Chapitre", chapters.stream().map(Chapter::number).toList(), problems);
+        checkStarts(problems);
+        return problems;
+    }
+
+    /** Only reports the breaks, not every number that follows one. */
+    private static void checkNumbers(String type, List<Integer> numbers, List<String> problems) {
+        if (numbers.isEmpty()) {
+            problems.add(type + " : il en faut au moins un");
+        }
+        int expected = 1;
+        for (int number : numbers) {
+            if (number != expected) {
+                problems.add(type + " " + expected + " attendu, " + number + " trouvé");
             }
+            expected = number + 1;
         }
     }
 
-    private void checkChapters() {
-        if (chapters.isEmpty()) {
-            throw new IllegalArgumentException("Le recueil ne contient aucun chapitre");
-        }
-        if (!chapters.getFirst().firstHalfStart().equals(new VerseReference(1, 1))) {
-            throw new IllegalArgumentException("Le chapitre 1 doit commencer au premier vers du recueil");
-        }
-        for (int i = 0; i < chapters.size(); i++) {
-            Chapter chapter = chapters.get(i);
-            if (chapter.number() != i + 1) {
-                throw new IllegalArgumentException(
-                        "Chapitre " + (i + 1) + " attendu, chapitre " + chapter.number() + " trouvé");
-            }
-            checkExists(chapter, chapter.firstHalfStart());
-            checkExists(chapter, chapter.secondHalfStart());
-            if (i > 0 && chapter.firstHalfStart().compareTo(chapters.get(i - 1).secondHalfStart()) <= 0) {
-                throw new IllegalArgumentException(
-                        "Chapitre " + chapter.number() + " : il doit commencer après la seconde moitié du précédent");
-            }
-        }
-    }
+    private void checkStarts(List<String> problems) {
+        Map<Integer, Integer> verseCounts = new HashMap<>();
+        poems.forEach(poem -> verseCounts.put(poem.number(), poem.verseCount()));
 
-    private void checkExists(Chapter chapter, VerseReference start) {
-        if (start.poem() > poems.size() || start.verse() > poems.get(start.poem() - 1).verseCount()) {
-            throw new IllegalArgumentException("Chapitre " + chapter.number() + " : vers inconnu : " + start);
+        Chapter previous = null;
+        for (Chapter chapter : chapters) {
+            String label = "Chapitre " + chapter.number() + " : ";
+            for (VerseReference start : List.of(chapter.firstHalfStart(), chapter.secondHalfStart())) {
+                if (start.verse() > verseCounts.getOrDefault(start.poem(), 0)) {
+                    problems.add(label + "vers inconnu : " + start);
+                }
+            }
+            if (previous == null && !chapter.firstHalfStart().equals(new VerseReference(1, 1))) {
+                problems.add(label + "il doit commencer au premier vers du recueil");
+            }
+            if (previous != null && chapter.firstHalfStart().compareTo(previous.secondHalfStart()) <= 0) {
+                problems.add(label + "il doit commencer après la seconde moitié du précédent");
+            }
+            previous = chapter;
         }
     }
 

@@ -20,7 +20,7 @@ class PoemCollectionTest {
     private static final Chapter CHAPTER_2 = new Chapter(2, "Deux", ref(2, 2), ref(2, 3));
 
     // Chapitre 1 : 1.1 1.2 | 1.3 2.1    Chapitre 2 : 2.2 | 2.3 2.4
-    private final PoemCollection collection = new PoemCollection(POEMS, List.of(CHAPTER_1, CHAPTER_2));
+    private final PoemCollection collection = new PoemCollection("1", POEMS, List.of(CHAPTER_1, CHAPTER_2));
 
     @Test
     void learnsChaptersFromLastToFirstAndVersesInOrder() {
@@ -74,8 +74,8 @@ class PoemCollectionTest {
 
     static Stream<Arguments> inconsistentCollections() {
         return Stream.of(
-                Arguments.of("aucun poème", List.of(), List.of(CHAPTER_1)),
-                Arguments.of("aucun chapitre", POEMS, List.of()),
+                Arguments.of("Poème : il en faut au moins un", List.of(), List.of(CHAPTER_1)),
+                Arguments.of("Chapitre : il en faut au moins un", POEMS, List.of()),
                 Arguments.of("Poème 1 attendu", List.of(new Poem(2, "B", 4)), List.of(CHAPTER_1)),
                 Arguments.of("Chapitre 2 attendu", POEMS,
                         List.of(CHAPTER_1, new Chapter(3, "Trois", ref(2, 2), ref(2, 3)))),
@@ -92,8 +92,20 @@ class PoemCollectionTest {
     @ParameterizedTest
     @MethodSource("inconsistentCollections")
     void rejectsAnInconsistentCollection(String message, List<Poem> poems, List<Chapter> chapters) {
-        var error = assertThrows(IllegalArgumentException.class, () -> new PoemCollection(poems, chapters));
+        var error = assertThrows(InvalidCollectionException.class, () -> new PoemCollection("1", poems, chapters));
         assertTrue(error.getMessage().contains(message), error.getMessage());
+    }
+
+    @Test
+    void reportsEveryProblemAtOnce() {
+        var poems = List.of(new Poem(1, "A", 3), new Poem(3, "C", 4), new Poem(4, "D", 1));
+        var chapters = List.of(new Chapter(1, "Un", ref(1, 2), ref(1, 9)));
+        var error = assertThrows(InvalidCollectionException.class, () -> new PoemCollection(" ", poems, chapters));
+        assertEquals(List.of(
+                "La version du recueil est obligatoire",
+                "Poème 2 attendu, 3 trouvé",
+                "Chapitre 1 : vers inconnu : poème 1, vers 9",
+                "Chapitre 1 : il doit commencer au premier vers du recueil"), error.problems());
     }
 
     private static VerseReference ref(int poem, int verse) {
