@@ -31,6 +31,6 @@ public final class SampleCollection {
             chapters.add(new Chapter(number, "Chapitre " + number,
                     references.get(start), references.get(start + VERSES_PER_HALF)));
         }
-        return new PoemCollection(poems, chapters);
+        return new PoemCollection("sample", poems, chapters);
     }
 }
