@@ -7,7 +7,7 @@ on:
 
 jobs:
   release:
-    uses: Nida-i/ci-workflows/.github/workflows/library-release.yml@feature/1-library-workflows
+    uses: Nida-i/ci-workflows/.github/workflows/library-release.yml@main
     permissions:
       contents: write
       packages: write

@@ -8,7 +8,7 @@ on:
 
 jobs:
   ci:
-    uses: Nida-i/ci-workflows/.github/workflows/library-ci.yml@feature/1-library-workflows
+    uses: Nida-i/ci-workflows/.github/workflows/library-ci.yml@main
     permissions:
       contents: read
       packages: read
