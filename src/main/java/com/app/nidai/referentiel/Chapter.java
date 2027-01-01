@@ -1,12 +1,12 @@
 package com.app.nidai.referentiel;
 
-import java.util.Objects;
+import java.util.List;
 
 /**
- * A chapter, defined by the first verse of each of its halves.
+ * A chapter, defined by the first verse of each of its 8 parts.
  * It ends where the next chapter starts, or at the end of the collection.
  */
-public record Chapter(int number, String title, VerseReference firstHalfStart, VerseReference secondHalfStart) {
+public record Chapter(int number, String title, List<VerseReference> partStarts) {
 
     public Chapter {
         if (number < 1) {
@@ -15,11 +15,20 @@ public record Chapter(int number, String title, VerseReference firstHalfStart, V
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Chapitre " + number + " : titre obligatoire");
         }
-        Objects.requireNonNull(firstHalfStart, "firstHalfStart");
-        Objects.requireNonNull(secondHalfStart, "secondHalfStart");
-        if (secondHalfStart.compareTo(firstHalfStart) <= 0) {
-            throw new IllegalArgumentException(
-                    "Chapitre " + number + " : la seconde moitié doit commencer après la première");
+        partStarts = List.copyOf(partStarts);
+        if (partStarts.size() != ChapterPart.COUNT) {
+            throw new IllegalArgumentException("Chapitre " + number + " : " + ChapterPart.COUNT
+                    + " parties attendues, " + partStarts.size() + " trouvée(s)");
         }
+        for (int i = 1; i < partStarts.size(); i++) {
+            if (partStarts.get(i).compareTo(partStarts.get(i - 1)) <= 0) {
+                throw new IllegalArgumentException("Chapitre " + number + " : la partie " + (i + 1)
+                        + " doit commencer après la partie " + i);
+            }
+        }
+    }
+
+    public VerseReference start() {
+        return partStarts.getFirst();
     }
 }

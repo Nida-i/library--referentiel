@@ -6,5 +6,5 @@ package com.app.nidai.referentiel;
  * @param learningIndex rank in the learning order, from 1
  * @param lastOfChapter whether learning this verse completes its chapter
  */
-public record Verse(VerseReference reference, HalfChapter halfChapter, int learningIndex, boolean lastOfChapter) {
+public record Verse(VerseReference reference, ChapterPart chapterPart, int learningIndex, boolean lastOfChapter) {
 }
