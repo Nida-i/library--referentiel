@@ -1,0 +1,13 @@
+name: Release
+
+# La fusion dans main publie la version du pom.xml, si elle ne l'est pas encore
+on:
+  push:
+    branches: [main]
+
+jobs:
+  release:
+    uses: Nida-i/ci-workflows/.github/workflows/library-release.yml@main
+    permissions:
+      contents: write
+      packages: write
