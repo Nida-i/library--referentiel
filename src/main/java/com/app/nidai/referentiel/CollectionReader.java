@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class CollectionReader {
 
-    static final int FORMAT_VERSION = 1;
+    static final int FORMAT_VERSION = 2;
 
     private static final Pattern REFERENCE = Pattern.compile("(\\d{1,9}):(\\d{1,9})");
     private static final JsonMapper MAPPER = JsonMapper.builder()
@@ -95,15 +95,14 @@ public final class CollectionReader {
     }
 
     private Optional<Chapter> chapter(Entry entry) {
-        checkFields(entry.node(), Set.of("number", "title", "firstHalf", "secondHalf"), entry.label());
+        checkFields(entry.node(), Set.of("number", "title", "parts"), entry.label());
         Optional<Integer> number = integer(entry.node(), "number", entry.label());
         Optional<String> title = text(entry.node(), "title", entry.label());
-        Optional<VerseReference> firstHalf = reference(entry.node(), "firstHalf", entry.label());
-        Optional<VerseReference> secondHalf = reference(entry.node(), "secondHalf", entry.label());
-        if (number.isEmpty() || title.isEmpty() || firstHalf.isEmpty() || secondHalf.isEmpty()) {
+        Optional<List<VerseReference>> parts = parts(entry);
+        if (number.isEmpty() || title.isEmpty() || parts.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new Chapter(number.get(), title.get(), firstHalf.get(), secondHalf.get()));
+        return Optional.of(new Chapter(number.get(), title.get(), parts.get()));
     }
 
     /** Element of a list and its position in the file, for error messages. */
@@ -156,8 +155,21 @@ public final class CollectionReader {
         return Optional.empty();
     }
 
-    private Optional<VerseReference> reference(JsonNode object, String field, String label) {
-        JsonNode value = object.path(field);
+    private Optional<List<VerseReference>> parts(Entry chapter) {
+        JsonNode array = chapter.node().path("parts");
+        if (!array.isArray()) {
+            problems.add(chapter.label() + " : liste \"parts\" obligatoire");
+            return Optional.empty();
+        }
+        List<VerseReference> starts = new ArrayList<>();
+        for (int i = 0; i < array.size(); i++) {
+            reference(array.get(i), chapter.label() + ".parts[" + (i + 1) + "]").ifPresent(starts::add);
+        }
+        // Une partie illisible est déjà signalée : ne pas ajouter une erreur sur leur nombre
+        return starts.size() == array.size() ? Optional.of(starts) : Optional.empty();
+    }
+
+    private Optional<VerseReference> reference(JsonNode value, String label) {
         Matcher matcher = REFERENCE.matcher(value.isString() ? value.stringValue() : "");
         if (matcher.matches()) {
             int poem = Integer.parseInt(matcher.group(1));
@@ -166,7 +178,7 @@ public final class CollectionReader {
                 return Optional.of(new VerseReference(poem, verse));
             }
         }
-        problems.add(label + " : \"" + field + "\" doit s'écrire \"poème:vers\", par exemple \"12:5\"");
+        problems.add(label + " : doit s'écrire \"poème:vers\", par exemple \"12:5\"");
         return Optional.empty();
     }
 

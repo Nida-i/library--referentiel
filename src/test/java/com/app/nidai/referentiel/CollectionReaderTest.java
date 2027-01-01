@@ -29,9 +29,9 @@ class CollectionReaderTest {
     void readsTheDocumentedExample() throws IOException {
         PoemCollection collection = read(example());
         assertEquals("1", collection.version());
-        assertEquals(List.of(new Poem(1, "Poème 1", 3), new Poem(2, "Poème 2", 4)), collection.poems());
-        assertEquals(new VerseReference(2, 2), collection.first().reference());
-        assertEquals(7, collection.learningOrder().size());
+        assertEquals(List.of(new Poem(1, "Poème 1", 5), new Poem(2, "Poème 2", 12)), collection.poems());
+        assertEquals(new VerseReference(2, 4), collection.first().reference());
+        assertEquals(17, collection.learningOrder().size());
     }
 
     @Test
@@ -60,8 +60,8 @@ class CollectionReaderTest {
 
     @Test
     void rejectsAnotherFormatVersion() throws IOException {
-        assertEquals(List.of("formatVersion 2 non pris en charge (attendu : 1)"),
-                problems(example().replace("\"formatVersion\": 1", "\"formatVersion\": 2")));
+        assertEquals(List.of("formatVersion 1 non pris en charge (attendu : 2)"),
+                problems(example().replace("\"formatVersion\": 2", "\"formatVersion\": 1")));
     }
 
     @Test
@@ -75,8 +75,9 @@ class CollectionReaderTest {
                 "poems[2] : Poème 2 : nombre de vers invalide : 0",
                 "poems[3] : objet attendu",
                 "chapters[1] : texte \"title\" obligatoire",
-                "chapters[1] : \"firstHalf\" doit s'écrire \"poème:vers\", par exemple \"12:5\"",
-                "chapters[2] : Chapitre 2 : la seconde moitié doit commencer après la première"),
+                "chapters[1].parts[2] : doit s'écrire \"poème:vers\", par exemple \"12:5\"",
+                "chapters[2] : Chapitre 2 : 8 parties attendues, 2 trouvée(s)",
+                "chapters[3] : liste \"parts\" obligatoire"),
                 problems("""
                         { "extra": true,
                           "poems": [
@@ -84,22 +85,23 @@ class CollectionReaderTest {
                             { "number": 2, "title": "B", "verseCount": 0 },
                             "C" ],
                           "chapters": [
-                            { "number": 1, "title": " ", "firstHalf": "1-1", "secondHalf": "1:3" },
-                            { "number": 2, "title": "Deux", "firstHalf": "2:3", "secondHalf": "2:2" } ] }
+                            { "number": 1, "title": " ", "parts": ["1:1", "1-2"] },
+                            { "number": 2, "title": "Deux", "parts": ["2:1", "2:2"] },
+                            { "number": 3, "title": "Trois" } ] }
                         """));
     }
 
     @Test
     void requiresBothLists() {
         assertEquals(List.of("Fichier : liste \"poems\" obligatoire", "Fichier : liste \"chapters\" obligatoire"),
-                problems("{ \"formatVersion\": 1, \"collectionVersion\": \"1\", \"poems\": {} }"));
+                problems("{ \"formatVersion\": 2, \"collectionVersion\": \"1\", \"poems\": {} }"));
     }
 
     @ParameterizedTest
     @CsvSource({"1.5", "99999999999", "'\"3\"'", "null"})
     void rejectsACountThatIsNotAnInteger(String value) throws IOException {
         assertEquals(List.of("poems[1] : nombre entier \"verseCount\" obligatoire"),
-                problems(example().replace("\"verseCount\": 3", "\"verseCount\": " + value)));
+                problems(example().replace("\"verseCount\": 5", "\"verseCount\": " + value)));
     }
 
     @ParameterizedTest
@@ -110,8 +112,8 @@ class CollectionReaderTest {
 
     @Test
     void checksTheCollectionAsAWhole() throws IOException {
-        assertEquals(List.of("Chapitre 2 : vers inconnu : poème 2, vers 8"),
-                problems(example().replace("\"2:3\"", "\"2:8\"")));
+        assertEquals(List.of("Chapitre 2 : vers inconnu : poème 2, vers 13"),
+                problems(example().replace("\"2:11\"", "\"2:13\"")));
     }
 
     private static List<String> problems(String json) {

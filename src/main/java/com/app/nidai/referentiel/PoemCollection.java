@@ -130,16 +130,16 @@ public final class PoemCollection {
         Chapter previous = null;
         for (Chapter chapter : chapters) {
             String label = "Chapitre " + chapter.number() + " : ";
-            for (VerseReference start : List.of(chapter.firstHalfStart(), chapter.secondHalfStart())) {
+            for (VerseReference start : chapter.partStarts()) {
                 if (start.verse() > verseCounts.getOrDefault(start.poem(), 0)) {
                     problems.add(label + "vers inconnu : " + start);
                 }
             }
-            if (previous == null && !chapter.firstHalfStart().equals(new VerseReference(1, 1))) {
+            if (previous == null && !chapter.start().equals(new VerseReference(1, 1))) {
                 problems.add(label + "il doit commencer au premier vers du recueil");
             }
-            if (previous != null && chapter.firstHalfStart().compareTo(previous.secondHalfStart()) <= 0) {
-                problems.add(label + "il doit commencer après la seconde moitié du précédent");
+            if (previous != null && chapter.start().compareTo(previous.partStarts().getLast()) <= 0) {
+                problems.add(label + "il doit commencer après la dernière partie du précédent");
             }
             previous = chapter;
         }
@@ -148,14 +148,18 @@ public final class PoemCollection {
     private void addVerses(Chapter chapter, List<Verse> verses) {
         // Les numéros commencent à 1 : chapters.get(number) est donc le chapitre suivant
         VerseReference end = chapter.number() < chapters.size()
-                ? chapters.get(chapter.number()).firstHalfStart()
+                ? chapters.get(chapter.number()).start()
                 : null;
-        VerseReference current = chapter.firstHalfStart();
+        List<VerseReference> partStarts = chapter.partStarts();
+        VerseReference current = chapter.start();
+        int part = 1;
         while (current != null && !current.equals(end)) {
             VerseReference following = following(current);
-            int half = current.compareTo(chapter.secondHalfStart()) < 0 ? 1 : 2;
+            if (part < partStarts.size() && current.equals(partStarts.get(part))) {
+                part++;
+            }
             boolean lastOfChapter = following == null || following.equals(end);
-            verses.add(new Verse(current, new HalfChapter(chapter.number(), half), verses.size() + 1, lastOfChapter));
+            verses.add(new Verse(current, new ChapterPart(chapter.number(), part), verses.size() + 1, lastOfChapter));
             current = following;
         }
     }

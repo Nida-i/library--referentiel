@@ -13,25 +13,27 @@ class SampleCollectionTest {
     private final PoemCollection sample = SampleCollection.create();
 
     @Test
-    void hasSixtyChaptersOfTwoEqualHalves() {
-        var sizes = sample.learningOrder().stream()
-                .collect(Collectors.groupingBy(Verse::halfChapter, Collectors.counting()));
+    void hasSixtyChaptersOfEightPartsAndTwoEqualHalves() {
+        var parts = sample.learningOrder().stream().map(Verse::chapterPart).distinct().toList();
+        var halves = sample.learningOrder().stream().collect(Collectors.groupingBy(
+                verse -> List.of(verse.chapterPart().chapter(), verse.chapterPart().half()), Collectors.counting()));
         assertEquals(60, sample.chapters().size());
-        assertEquals(120, sizes.size());
-        assertTrue(sizes.values().stream().allMatch(size -> size == 5));
+        assertEquals(480, parts.size());
+        assertEquals(120, halves.size());
+        assertTrue(halves.values().stream().allMatch(size -> size == 5));
         assertEquals(600, sample.learningOrder().size());
     }
 
     @Test
     void startsWithTheLastChapter() {
-        assertEquals(new HalfChapter(60, 1), sample.first().halfChapter());
+        assertEquals(new ChapterPart(60, 1), sample.first().chapterPart());
         assertEquals(60, sample.learningOrder().stream().filter(Verse::lastOfChapter).count());
     }
 
     @Test
     void containsAPoemSpanningTwoChapters() {
         var chapters = sample.range(new VerseReference(2, 1), new VerseReference(2, 11)).stream()
-                .map(verse -> verse.halfChapter().chapter())
+                .map(verse -> verse.chapterPart().chapter())
                 .distinct()
                 .toList();
         assertEquals(List.of(1, 2), chapters);
